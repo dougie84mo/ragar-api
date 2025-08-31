@@ -1,0 +1,97 @@
+id,name,type
+1,Action,Genre
+2,Adventure,Genre
+3,Role-Playing (RPG),Genre
+4,Strategy,Genre
+5,Simulation,Genre
+6,Sports,Genre
+7,Puzzle,Genre
+8,Horror,Genre
+9,Sci-Fi,Genre
+10,Fantasy,Genre
+11,Racing,Genre
+12,Fighting,Genre
+13,Stealth,Genre
+14,Survival,Genre
+15,Rhythm,Genre
+16,Sandbox,Genre
+100,First-Person Shooter (FPS),Category
+101,Third-Person Shooter (TPS),Category
+102,Massively Multiplayer Online (MMO),Category
+103,Real-Time Strategy (RTS),Category
+104,Turn-Based Strategy (TBS),Category
+105,Puzzle,Category
+106,Platformer,Category
+107,Battle Royale,Category
+108,Player vs Player (PvP),Category
+109,Player vs Environment (PvE),Category
+110,Team vs Team,Category
+111,1v1,Category
+112,2v2,Category
+113,Cooperative (Co-op),Category
+114,Single-Player,Category
+115,Multiplayer,Category
+116,Open World,Category
+117,Roguelike,Category
+118,Roguelite,Category
+119,Metroidvania,Category
+120,Fighting,Category
+121,Beat 'em Up,Category
+122,Hack and Slash,Category
+123,Tactical RPG,Category
+124,Action RPG (ARPG),Category
+125,Survival Horror,Category
+126,Stealth-Based,Category
+127,Rhythm-Based,Category
+128,Music-Based,Category
+129,Party,Category
+130,Sports Simulation,Category
+131,Racing Simulation,Category
+132,Flight Simulation,Category
+133,Life Simulation,Category
+134,City-Building,Category
+135,Management Simulation,Category
+136,Visual Novel,Category
+137,Text Adventure,Category
+138,Point-and-Click Adventure,Category
+139,Walking Simulator,Category
+140,Tower Defense,Category
+141,Card-Based,Category
+142,Board Game Adaptation,Category
+143,Battle Arena,Category
+144,Auto Battler,Category
+145,MOBA (Multiplayer Online Battle Arena),Category
+146,Soulslike,Category
+147,Idle Game,Category
+148,Clicker Game,Category
+149,Educational,Category
+150,Fitness,Category
+151,Horror Adventure,Category
+152,Sci-Fi Shooter,Category
+153,Fantasy RPG,Category
+154,Post-Apocalyptic,Category
+155,Cyberpunk,Category
+156,Historical,Category
+157,Military Simulation,Category
+158,Space Exploration,Category
+159,Grand Strategy,Category
+160,4X Strategy,Category
+161,Dungeon Crawler,Category
+162,Bullet Hell,Category
+163,Shoot 'em Up,Category
+164,Twin-Stick Shooter,Category
+165,Arena Shooter,Category
+166,Rail Shooter,Category
+167,Puzzle Platformer,Category
+168,Time Management,Category
+169,Resource Management,Category
+170,Base Building,Category
+171,Survival Crafting,Category
+172,Social Deduction,Category
+173,Digital Collectible Card Game,Category
+174,Rhythm Fighting,Category
+175,Vehicular Combat,Category
+176,Artillery Game,Category
+177,Trivia,Category
+178,Word Game,Category
+179,Hidden Object,Category
