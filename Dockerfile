@@ -7,13 +7,18 @@ ENV PYTHONUNBUFFERED=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1 \
     POETRY_VERSION=1.7.1
 
-# Install system dependencies
+# Install system dependencies including CA certificates for SSL and image processing
 RUN apt-get update && apt-get install -y \
     curl \
     build-essential \
     gcc \
+    ca-certificates \
+    libjpeg-dev \
+    zlib1g-dev \
+    libpng-dev \
     && rm -rf /var/lib/apt/lists/* \
-    && apt-get clean
+    && apt-get clean \
+    && update-ca-certificates
 
 # Install Poetry with specific version
 RUN pip install poetry==$POETRY_VERSION
@@ -40,8 +45,13 @@ RUN poetry config virtualenvs.create false \
 RUN adduser --disabled-password --gecos '' --shell /bin/bash ragar \
     && chown -R ragar:ragar /app
 
-# Copy application code
+# Copy application code and dev scripts
 COPY --chown=ragar:ragar app/ ./app/
+COPY --chown=ragar:ragar dev/ ./dev/
+
+# Create uploads directory with proper permissions
+RUN mkdir -p /app/uploads/avatars && \
+    chown -R ragar:ragar /app/uploads
 
 # Switch to non-root user
 USER ragar

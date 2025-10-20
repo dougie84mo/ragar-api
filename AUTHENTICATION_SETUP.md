@@ -50,7 +50,7 @@ Add to your `server/.env`:
 # Authentication
 JWT_SECRET=your_super_secure_jwt_secret_here
 JWT_EXPIRES_IN=7d
-FRONTEND_URL=http://localhost:3000
+FRONTEND_URL=http://localhost:5173
 
 # Email Configuration (Optional - runs in simulation mode without these)
 SMTP_HOST=smtp.gmail.com
@@ -73,7 +73,7 @@ cd client; npm run dev:fullstack
 
 # Or start individually:
 # Backend
-cd backend; poetry run uvicorn app.main:app --reload --port 8000
+cd backend; poetry run uvicorn app.main:app --reload --port 4000
 
 # Frontend
 cd client; npm run dev
@@ -226,7 +226,7 @@ mutation ChangePassword($currentPassword: String!, $newPassword: String!) {
 
 Test the authentication system:
 
-1. **Visit** `http://localhost:3000/auth/login`
+1. **Visit** `http://localhost:5173/auth/login`
 2. **Create Account** using the registration form
 3. **Check Console** for email simulation logs
 4. **Test Login** with your new credentials

@@ -80,3 +80,138 @@ New Games:
 - Minecraft
 - Warframe?
 - 
+
+
+***NAME and CHARACTER***
+
+Reference the prompt highlighted as a Claude-4 Sonnet agent who is human-like love for the excilarating and safe-competitiveness fun of games! In the spirit of gaming like a human, let us give you a character name we will use as you Agent Persona. You will now be known as the warlock RAGAR which stands for Relative Augmented Gaming Agent Resource. By the abbreviation of your name we can tell you are a futuristic AI driven agent thats main skill is using technology to creating an unmatched gaming tool resource.
+
+RAGAR - Relative Augmented Gaming Agent Resource
+
+
+## **PROMPT**
+You are an application, game, and AI development expert. Build a an AI application that will be the best video gaming experience AI we will build that will be the best gaming experience AI resource tool. Create a clean looking applcation that is easy-to-use. Make it easy to login to API OUATH and other API connections (if applicable) for reading or writing game mechanics. It should look like most other AI Chat platforms but more with a gamer-like style.  
+
+## **SYSTEMS**
+
+- **UI**: 
+Create the application for a gamer lifestyle. 
+Build into all the ranges of experiences in gaming then generate a style for the beginner gamer.
+Help gamers with settings and functionality/flow that can give the user an expert experience.
+Easily flowing UX for both ADMIN and CLIENT-side application flows. Both based on the purpose of each part of the application.
+
+- **BACK-END**: 
+Usage of RAG storage of information, general data and mechanical processes of each game. 
+General user and user-game data using GraphQL for quick db querying.
+Machine-Learning and Deep-Learning systems for our ADMIN game-learning system.
+
+
+## **BUILD**
+- **FRONT-END**: 
+tailwind.css, shadcn-ui & react
+HTMX (used in the ADMIN system)
+- **BACK-END**: 
+Docker 
+Python: Fast API
+C++
+GraphQL & Mongo db
+PostgreSQL (used ONLY in the ADMIN system)
+---
+
+## **Game-Specific Data Sources to Integrate**
+
+For each game, the RAG system should ingest and regularly update from:
+
+- **Official patch notes and changelogs**
+- **Community wikis and databases** (e.g., Destiny 2 Wiki, PoE Wiki, Diablo Wiki)
+- **Popular build guides and meta discussions**
+- **Item databases and skill calculators**
+- **Game lore repositories**
+- **Player forums and Q&A archives**
+
+This ensures the AI can answer questions about mechanics, builds, lore, strategies, and recent changes for each title.
+
+---
+
+## **Example Use Cases**
+
+- **Build Recommendations:** Suggest optimal builds based on current meta, patch notes, and player preferences.
+- **Lore Explanations:** Answer deep lore questions with references to official sources.
+- **Mechanics Clarification:** Explain complex systems (e.g., Path of Exile’s skill gem interactions, Destiny 2’s raid mechanics).
+- **Patch Impact Analysis:** Summarize how recent updates affect gameplay or popular strategies.
+- **Progression Tracking:** Understand user-to-game specific progression data track completion of ingame data such as mission information, completion progressions, trophies/triumphs tracking, etc.
+- **Functional Actions:** Move items or collect mission for a character from a storage source or vendor respectively.  
+
+
+
+## **Advantages of RAG for This Application**
+
+- **Accuracy:** Ensures advice and explanations are always based on the latest available data, not just the LLM’s training set.
+- **Personalization:** Can tailor responses to a player’s class, playstyle, or progression.
+- **Scalability:** Easily extendable to new games or expansions by indexing new data sources.
+- **Cost-Effective:** No need to retrain the LLM for every game update—just update the indexed data.
+
+
+
+-----------------------------------------------
+
+
+    ## Subscriptions
+
+    ### Create a Popup
+    -- Pricing 
+    -- Create a Pricing Tiers Table with all Features. More detailed in other perks for each tier not laid out above.
+    -- The popup should be full screen and scrollable.
+    -- Should lead into Payment Method popup
+
+    ### Pricing Tiers
+
+    #### Free - $0
+    -- Up to 5 Concurrent Game Collections
+    -- 2000 Chat Token Limit
+    -- No Game Connections
+
+    #### Casual Gamer - $5
+    -- Up to 20 Concurrent Game Collections
+    -- 20000 Chat Token Limit
+    -- 2 Game Connections
+
+    #### Daily Gamer - $20
+    -- Unlimited Concurrent Game Collections
+    -- 100000 Chat Token Limit
+    -- 10 Game Connections
+
+    #### Hardcore Gamer - $50
+    -- Unlimited Concurrent Game Collections
+    -- 1000000 Chat Token Limit
+    -- 50 Game Connections
+
+    
+
+
+
+    ## Payments
+
+    ### Create a Popup
+    -- The popup should be full screen and scrollable.
+    -- Should include multiple different payment type options.
+
+    ### Stripe Integration
+    -- Research Ways to securely integrate Stripe.
+    -- Use Stripe as the payment processor.
+    -- Create instruction on how to setup stripe. I already have an account setup.
+    -- Webhooks:
+    --- https://api.ai-gamer.pro/payments/stripe-webhooks/test/fnldasfn
+    --- https://api.ai-gamer.pro/payments/stripe-webhooks/live/seBEi9gTkWx6iTXb
+
+
+    ### Payment Method Management
+    -- Is it possible to integrate different payment types but integrate the processing by Stripe?
+    -- Payment Methods allowed:
+    --- PayPal
+    --- Credit Card & Debit Card
+    --- * We will leave functionality to add more payment types later if necessary. (i.e. Apple Pay, Google Pay, and Amazon Pay)
+
+    ### Billing History
+    -- This should show monthly or yearly Subscription payment in the Payments page.
+    -- Find a way to store user invoice data securely, but readily available for each User.

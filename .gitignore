@@ -171,3 +171,6 @@ temp/
 *.bak
 *.backup
 *~
+
+# Uploaded files
+uploads/

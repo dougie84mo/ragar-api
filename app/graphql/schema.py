@@ -9,6 +9,7 @@ type_defs = gql("""
         # User queries
         me: User
         user(id: ID!): User
+        checkUsernameAvailability(username: String!): UsernameCheckResult!
         
         # Gaming queries  
         supportedGames: [SupportedGame!]!
@@ -32,6 +33,7 @@ type_defs = gql("""
         # Authentication
         register(input: RegisterInput!): AuthResponse!
         login(input: LoginInput!): AuthResponse!
+        googleAuth(input: GoogleAuthInput!): AuthResponse!
         refreshToken(refreshToken: String!): AuthResponse!
         
         # Provider connection management
@@ -43,6 +45,28 @@ type_defs = gql("""
         # User management
         updateUserProfile(input: UpdateUserInput!): User!
         updatePreferredGames(gameIds: [String!]!): User!
+        
+        # Settings management
+        updateSecuritySettings(input: SecuritySettingsInput!): User!
+        updateNotificationSettings(input: NotificationSettingsInput!): User!
+        updateCommunicationSettings(input: CommunicationSettingsInput!): User!
+        updatePrivacySettings(input: PrivacySettingsInput!): User!
+        
+        # Subscription management
+        upgradeSubscription(input: UpgradeSubscriptionInput!): SubscriptionResponse!
+        cancelSubscription: SubscriptionResponse!
+        updateBillingCycle(billingCycle: String!): User!
+        updateAutoRenew(autoRenew: Boolean!): SubscriptionResponse!
+        
+        # Payment management
+        addPaymentMethod(input: AddPaymentMethodInput!): PaymentMethodResponse!
+        removePaymentMethod(paymentMethodId: String!): Boolean!
+        setDefaultPaymentMethod(paymentMethodId: String!): Boolean!
+        
+        # Game Collection management
+        addToGameCollection(input: AddToCollectionInput!): User!
+        updateGameCollectionEntry(input: UpdateCollectionEntryInput!): User!
+        removeFromGameCollection(gameId: String!): User!
         
         # Game Provider management
         createGameProvider(input: CreateGameProviderInput!): GameProvider!
@@ -56,6 +80,16 @@ type_defs = gql("""
         deleteProviderConnection(id: ID!): Boolean!
     }
     
+    # Game Collection types
+    type GameCollectionEntry {
+        gameId: String!
+        dateAdded: DateTime!
+        personalNotes: String
+        userPromptName: String
+        isActive: Boolean!
+        priority: Int!
+    }
+    
     # User types
     type User {
         id: ID!
@@ -65,12 +99,103 @@ type_defs = gql("""
         lastName: String
         avatarUrl: String
         preferredGames: [String!]!
+        collectedGames: [GameCollectionEntry!]!
         gamingProfiles: JSON
         linkedGames: JSON
         isActive: Boolean!
         isVerified: Boolean!
         createdAt: DateTime!
         lastLogin: DateTime
+        # Extended Profile Fields
+        profile: UserProfile
+        gamingProfile: UserGamingProfile
+        settings: UserSettings
+    }
+    
+    type UserProfile {
+        displayName: String
+        avatar: String
+        avatarThumb: String
+        avatarFull: String
+        biography: String
+        favoriteClass: String
+        playstyle: String
+        timezone: String
+        location: String
+        website: String
+        socialLinks: JSON
+        profileBanner: String
+    }
+    
+    type UserGamingProfile {
+        favoriteGame: String
+        favoriteGames: [String!]!
+        platforms: [String!]!
+        skillLevel: String
+        playstyle: String
+        gamingHoursPerWeek: Int
+        preferredGenres: [String!]!
+        achievements: [String!]!
+        streamingPlatforms: [String!]!
+    }
+    
+    type SecuritySettings {
+        twoFactorEnabled: Boolean!
+        passwordLastChanged: DateTime
+        loginNotifications: Boolean!
+    }
+    
+    type NotificationSettings {
+        emailNotifications: Boolean!
+        pushNotifications: Boolean!
+        smsNotifications: Boolean!
+        gameUpdates: Boolean!
+        weeklyDigest: Boolean!
+        marketingEmails: Boolean!
+        soundEnabled: Boolean!
+    }
+    
+    type CommunicationSettings {
+        emailAddress: String
+        phoneNumber: String
+        smsEnabled: Boolean!
+    }
+    
+    type SubscriptionSettings {
+        subscriptionTier: String!
+        autoRenew: Boolean!
+        billingCycle: String!
+        # New subscription details
+        maxCollections: Int!
+        tokenLimit: Int!
+        maxConnections: Int!
+        currentPeriodStart: DateTime
+        currentPeriodEnd: DateTime
+        cancelAtPeriodEnd: Boolean!
+        stripeSubscriptionId: String
+        stripeCustomerId: String
+        # Scheduled changes
+        scheduledTierChange: String
+        scheduledBillingCycleChange: String
+        scheduledChangeDate: DateTime
+        subscriptionStatus: String!
+    }
+    
+    type PrivacySettings {
+        profileVisibility: String!
+        dataSharing: Boolean!
+        analyticsOptOut: Boolean!
+    }
+    
+    type UserSettings {
+        security: SecuritySettings!
+        notifications: NotificationSettings!
+        communication: CommunicationSettings!
+        subscription: SubscriptionSettings!
+        privacy: PrivacySettings!
+        theme: String!
+        language: String!
+        timezone: String!
     }
     
     # Gaming types
@@ -124,8 +249,12 @@ type_defs = gql("""
     }
     
     input LoginInput {
-        email: String!
+        emailOrUsername: String!
         password: String!
+    }
+    
+    input GoogleAuthInput {
+        googleToken: String!
     }
     
     input ProviderAuthInput {
@@ -135,9 +264,84 @@ type_defs = gql("""
     }
     
     input UpdateUserInput {
+        username: String
         firstName: String
         lastName: String
         avatarUrl: String
+        # Profile fields
+        profile: ProfileInput
+        # Gaming profile fields
+        gamingProfile: GamingProfileInput
+    }
+    
+    input ProfileInput {
+        displayName: String
+        avatar: String
+        avatarThumb: String
+        avatarFull: String
+        biography: String
+        favoriteClass: String
+        playstyle: String
+        timezone: String
+        location: String
+        website: String
+        socialLinks: JSON
+        profileBanner: String
+    }
+    
+    input GamingProfileInput {
+        favoriteGame: String
+        favoriteGames: [String!]
+        platforms: [String!]
+        skillLevel: String
+        playstyle: String
+        gamingHoursPerWeek: Int
+        preferredGenres: [String!]
+        achievements: [String!]
+        streamingPlatforms: [String!]
+    }
+    
+    input SecuritySettingsInput {
+        twoFactorEnabled: Boolean
+        loginNotifications: Boolean
+    }
+    
+    input NotificationSettingsInput {
+        emailNotifications: Boolean
+        pushNotifications: Boolean
+        smsNotifications: Boolean
+        gameUpdates: Boolean
+        weeklyDigest: Boolean
+        marketingEmails: Boolean
+        soundEnabled: Boolean
+    }
+    
+    input CommunicationSettingsInput {
+        emailAddress: String
+        phoneNumber: String
+        smsEnabled: Boolean
+    }
+    
+    input PrivacySettingsInput {
+        profileVisibility: String
+        dataSharing: Boolean
+        analyticsOptOut: Boolean
+    }
+    
+    # Game Collection input types
+    input AddToCollectionInput {
+        gameId: String!
+        personalNotes: String
+        userPromptName: String
+        priority: Int = 1
+    }
+    
+    input UpdateCollectionEntryInput {
+        gameId: String!
+        personalNotes: String
+        userPromptName: String
+        priority: Int
+        isActive: Boolean
     }
     
     # Game Provider types
@@ -334,6 +538,130 @@ type_defs = gql("""
         refreshToken: String
         user: User
         error: String
+        isNewUser: Boolean
+        generatedUsername: String
+    }
+    
+    type UsernameCheckResult {
+        available: Boolean!
+        valid: Boolean!
+        message: String
+        suggestions: [String!]
+    }
+    
+    # Subscription and Payment types
+    type SubscriptionTier {
+        id: String!
+        name: String!
+        displayName: String!
+        price: Float!
+        billingCycle: String!
+        maxCollections: Int!
+        tokenLimit: Int!
+        maxConnections: Int!
+        features: [String!]!
+        isPopular: Boolean!
+        stripePriceId: String
+    }
+    
+    type UpgradeSuggestion {
+        id: String!
+        name: String!
+        displayName: String!
+        price: Float!
+        features: [String!]!
+        isPopular: Boolean!
+    }
+    
+    type CurrentSubscriptionStatus {
+        tier: String!
+        displayName: String!
+        price: Float!
+        maxCollections: Int!
+        tokenLimit: Int!
+        maxConnections: Int!
+        features: [String!]!
+        autoRenew: Boolean!
+        billingCycle: String!
+        currentPeriodStart: DateTime
+        currentPeriodEnd: DateTime
+        cancelAtPeriodEnd: Boolean!
+        isActive: Boolean!
+        canUpgrade: Boolean!
+        upgradeSuggestions: [UpgradeSuggestion!]!
+        stripeSubscriptionId: String
+        stripeCustomerId: String
+        # Scheduled changes
+        scheduledTierChange: String
+        scheduledChangeDisplayName: String
+        scheduledBillingCycleChange: String
+        scheduledChangeDate: DateTime
+        subscriptionStatus: String!
+    }
+    
+    type PaymentMethod {
+        id: String!
+        type: String!
+        last4: String
+        brand: String
+        expiryMonth: Int
+        expiryYear: Int
+        isDefault: Boolean!
+        createdAt: DateTime!
+    }
+    
+    type BillingHistory {
+        id: String!
+        type: String!
+        amount: Float!
+        amountRefunded: Float
+        currency: String!
+        status: String!
+        description: String
+        invoiceUrl: String
+        paidAt: DateTime
+        createdAt: DateTime!
+        refunded: Boolean
+        chargeId: String
+        reason: String
+        receiptNumber: String
+        paymentMethod: String
+        subscriptionId: String
+    }
+    
+    type SubscriptionResponse {
+        success: Boolean!
+        subscription: CurrentSubscriptionStatus
+        error: String
+        requiresPaymentMethod: Boolean
+        clientSecret: String
+    }
+    
+    type PaymentMethodResponse {
+        success: Boolean!
+        paymentMethod: PaymentMethod
+        error: String
+        clientSecret: String
+    }
+    
+    # Subscription and Payment input types
+    input UpgradeSubscriptionInput {
+        tierName: String!
+        billingCycle: String!
+        paymentMethodId: String
+    }
+    
+    input AddPaymentMethodInput {
+        paymentMethodId: String!
+        setAsDefault: Boolean = false
+    }
+    
+    # Additional queries for subscription and payment
+    extend type Query {
+        subscriptionTiers: [SubscriptionTier!]!
+        userPaymentMethods: [PaymentMethod!]!
+        userBillingHistory(limit: Int = 10): [BillingHistory!]!
+        currentSubscription: CurrentSubscriptionStatus
     }
 """)
 

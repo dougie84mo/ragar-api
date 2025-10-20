@@ -1,9 +1,11 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 from ariadne import make_executable_schema
 from ariadne.asgi import GraphQL
 import uvicorn
 import logging
+from pathlib import Path
 
 from .config import settings
 from .graphql.schema import type_defs
@@ -26,7 +28,14 @@ app = FastAPI(
 # CORS middleware
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[settings.frontend_url, "http://localhost:5173"],
+    allow_origins=[
+        settings.frontend_url, 
+        "http://localhost:5173",
+        "https://ai-gamer.pro",      # Production frontend
+        "https://api.ai-gamer.pro",  # Production API (for GraphQL playground)
+        "http://localhost:4000",     # Local development
+        "http://localhost:5173"      # Vite frontend development port
+    ],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -34,7 +43,33 @@ app.add_middleware(
 
 # GraphQL context
 async def get_graphql_context(request):
-    return {"request": request}
+    """Create GraphQL context with authenticated user"""
+    from .middleware.auth import get_current_user_optional
+    from fastapi.security import HTTPBearer
+    from fastapi import HTTPException
+    
+    # Extract Authorization header
+    authorization = request.headers.get("Authorization")
+    user = None
+    
+    if authorization and authorization.startswith("Bearer "):
+        try:
+            token = authorization.split(" ")[1]
+            # Get user from token
+            from .services.auth_service import AuthService
+            auth_service = AuthService()
+            user = await auth_service.get_user_from_token(token)
+        except Exception as e:
+            # Don't fail the request, just log the error
+            import logging
+            logging.warning(f"Failed to authenticate user in GraphQL context: {e}")
+            user = None
+    
+    return {
+        "request": request,
+        "user": user,
+        "is_authenticated": user is not None
+    }
 
 # Create GraphQL schema
 schema = make_executable_schema(type_defs, resolvers)
@@ -42,6 +77,19 @@ graphql_app = GraphQL(schema, debug=settings.debug, context_value=get_graphql_co
 
 # Mount GraphQL endpoint
 app.mount("/graphql", graphql_app)
+
+# Mount static files for serving uploads
+uploads_dir = Path("uploads")
+uploads_dir.mkdir(exist_ok=True)
+app.mount("/uploads", StaticFiles(directory="uploads"), name="uploads")
+
+# Include upload router
+from .routers import upload
+app.include_router(upload.router, prefix="/api")
+
+# Include webhook router
+from .routes import webhooks
+app.include_router(webhooks.router, prefix="/api")
 
 # REST API endpoints for frontend compatibility
 from fastapi import HTTPException, Depends, UploadFile, File, Form, Query
@@ -149,10 +197,16 @@ async def startup_event():
     
     # Initialize database
     try:
+        logging.info("🔮 RAGAR: Starting database initialization...")
         await init_database()
+        logging.info("✅ RAGAR: Database initialization completed successfully")
     except Exception as e:
-        logging.error(f"Database initialization failed: {e}")
-        # Continue anyway for limited functionality
+        logging.error(f"❌ RAGAR: Database initialization failed: {e}")
+        logging.error(f"❌ RAGAR: Error type: {type(e).__name__}")
+        import traceback
+        logging.error(f"❌ RAGAR: Full traceback: {traceback.format_exc()}")
+        # Don't continue - database is required for authentication
+        raise e
     
     # Initialize RAG system (RAGAR's brain)
     try:

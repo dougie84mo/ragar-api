@@ -143,17 +143,95 @@ class Preferences(BaseModel):
     notifications: NotificationPreferences = Field(default_factory=NotificationPreferences)
     privacy: PrivacyPreferences = Field(default_factory=PrivacyPreferences)
 
+class SecuritySettings(BaseModel):
+    """User security settings"""
+    two_factor_enabled: bool = False
+    password_last_changed: Optional[datetime] = None
+    login_notifications: bool = True
+
+class NotificationSettings(BaseModel):
+    """Comprehensive notification preferences"""
+    email_notifications: bool = True
+    push_notifications: bool = True
+    sms_notifications: bool = False
+    game_updates: bool = True
+    weekly_digest: bool = False
+    marketing_emails: bool = False
+    sound_enabled: bool = True
+
+class CommunicationSettings(BaseModel):
+    """Email and SMS settings"""
+    email_address: Optional[str] = None  # For display only, actual email is on User model
+    phone_number: Optional[str] = None
+    sms_enabled: bool = False
+
+class SubscriptionSettings(BaseModel):
+    """Subscription and billing settings"""
+    subscription_tier: str = "free"  # free, casual_gamer, daily_gamer, hardcore_gamer
+    auto_renew: bool = True
+    billing_cycle: str = "monthly"  # monthly, yearly
+    # New subscription details
+    max_collections: int = 5  # Default for free tier
+    token_limit: int = 2000   # Default for free tier
+    max_connections: int = 0  # Default for free tier
+    current_period_start: Optional[datetime] = None
+    current_period_end: Optional[datetime] = None
+    cancel_at_period_end: bool = False
+    stripe_subscription_id: Optional[str] = None
+    stripe_customer_id: Optional[str] = None
+    
+    # Scheduled subscription changes (for downgrades/cancellations)
+    scheduled_tier_change: Optional[str] = None  # Tier to change to at period end
+    scheduled_billing_cycle_change: Optional[str] = None  # Billing cycle to change to at period end
+    scheduled_change_date: Optional[datetime] = None  # When the change will take effect
+    
+    # Subscription status
+    subscription_status: str = "active"  # active, past_due, canceled, incomplete, trialing
+
+class PrivacySettings(BaseModel):
+    """Privacy and data sharing settings"""
+    profile_visibility: str = "public"  # public, friends, private
+    data_sharing: bool = False
+    analytics_opt_out: bool = False
+
+class UserSettings(BaseModel):
+    """Comprehensive user settings"""
+    security: SecuritySettings = Field(default_factory=SecuritySettings)
+    notifications: NotificationSettings = Field(default_factory=NotificationSettings)
+    communication: CommunicationSettings = Field(default_factory=CommunicationSettings)
+    subscription: SubscriptionSettings = Field(default_factory=SubscriptionSettings)
+    privacy: PrivacySettings = Field(default_factory=PrivacySettings)
+    # General settings
+    theme: str = "dark"  # light, dark, system
+    language: str = "English"
+    timezone: str = "UTC"
+
 class Profile(BaseModel):
+    """User profile information"""
     display_name: Optional[str] = None
-    avatar: Optional[str] = None
+    avatar: Optional[str] = None  # Primary avatar URL (medium size)
+    avatar_thumb: Optional[str] = None  # Thumbnail (150x150)
+    avatar_full: Optional[str] = None  # Full size (800x800)
+    biography: Optional[str] = None
     favorite_class: Optional[str] = None
     playstyle: Optional[str] = None
     timezone: Optional[str] = None
+    location: Optional[str] = None
+    website: Optional[str] = None
+    social_links: Dict[str, str] = Field(default_factory=dict)  # e.g., {"twitter": "...", "twitch": "..."}
+    profile_banner: Optional[str] = None  # Banner/header image URL
 
 class GamingProfile(BaseModel):
-    favorite_games: List[str] = Field(default_factory=list)
+    """Gaming-specific profile information"""
+    favorite_game: Optional[str] = None  # Primary favorite game (single)
+    favorite_games: List[str] = Field(default_factory=list)  # List of favorite games
+    platforms: List[str] = Field(default_factory=list)  # Gaming platforms: ["PC", "PlayStation", "Xbox", etc.]
     skill_level: SkillLevel = SkillLevel.BEGINNER
     playstyle: PlayStyle = PlayStyle.CASUAL
+    gaming_hours_per_week: Optional[int] = None
+    preferred_genres: List[str] = Field(default_factory=list)  # ["RPG", "FPS", "Strategy", etc.]
+    achievements: List[str] = Field(default_factory=list)  # User's gaming achievements/milestones
+    streaming_platforms: List[str] = Field(default_factory=list)  # ["Twitch", "YouTube", etc.]
 
 class GameProgress(BaseModel):
     game: GameProviderLegacy
@@ -275,6 +353,15 @@ class GameConnection(Document):
         name = "game_connections"
         indexes = ["user_id", "game_id"]
 
+class GameCollectionEntry(BaseModel):
+    """Enhanced game collection entry with metadata for personalized AI interactions"""
+    game_id: str  # Game UUID from Game.game_id
+    date_added: datetime = Field(default_factory=datetime.now)
+    personal_notes: Optional[str] = None
+    user_prompt_name: Optional[str] = None  # How user wants to be addressed in this game's chat
+    is_active: bool = True  # Allow soft deletion
+    priority: int = 1  # 1-5 priority level for AI focus
+    
 class User(Document):
     username: Indexed(str, unique=True)
     email: Indexed(str, unique=True)
@@ -282,7 +369,9 @@ class User(Document):
     first_name: Optional[str] = None
     last_name: Optional[str] = None
     role: UserRole = UserRole.USER
-    # Favorited game ids (Game.game_id, uuid strings). Backward-compat kept via get_safe_data
+    # Game collection with enhanced metadata for personalized AI interactions
+    collected_games: List[GameCollectionEntry] = Field(default_factory=list)
+    # Deprecated: favorited_games kept for backward compatibility during migration
     favorited_games: List[str] = Field(default_factory=list)
     email_verified: bool = False
     email_verification_token: Optional[str] = None
@@ -296,6 +385,7 @@ class User(Document):
     profile: Profile = Field(default_factory=Profile)
     gaming_profile: GamingProfile = Field(default_factory=GamingProfile)
     preferences: Preferences = Field(default_factory=Preferences)
+    settings: UserSettings = Field(default_factory=UserSettings)
     oauth_providers: Dict[str, OAuthProvider] = Field(default_factory=dict)
     game_progress: List[GameProgress] = Field(default_factory=list)
     # Quick map of linked games: { game_id (uuid): game_connection_id (mongo str) }
@@ -318,6 +408,39 @@ class User(Document):
             # Fallback: convert to string
             return str(dt)
         
+        # Serialize Profile with camelCase for GraphQL
+        profile_data = None
+        if self.profile:
+            profile_data = {
+                "displayName": self.profile.display_name,
+                "avatar": self.profile.avatar,
+                "avatarThumb": self.profile.avatar_thumb,
+                "avatarFull": self.profile.avatar_full,
+                "biography": self.profile.biography,
+                "favoriteClass": self.profile.favorite_class,
+                "playstyle": self.profile.playstyle,
+                "timezone": self.profile.timezone,
+                "location": self.profile.location,
+                "website": self.profile.website,
+                "socialLinks": self.profile.social_links,
+                "profileBanner": self.profile.profile_banner
+            }
+        
+        # Serialize GamingProfile with camelCase for GraphQL
+        gaming_profile_data = None
+        if self.gaming_profile:
+            gaming_profile_data = {
+                "favoriteGame": self.gaming_profile.favorite_game,
+                "favoriteGames": self.gaming_profile.favorite_games,
+                "platforms": self.gaming_profile.platforms,
+                "skillLevel": self.gaming_profile.skill_level.value if self.gaming_profile.skill_level else None,
+                "playstyle": self.gaming_profile.playstyle.value if self.gaming_profile.playstyle else None,
+                "gamingHoursPerWeek": self.gaming_profile.gaming_hours_per_week,
+                "preferredGenres": self.gaming_profile.preferred_genres,
+                "achievements": self.gaming_profile.achievements,
+                "streamingPlatforms": self.gaming_profile.streaming_platforms
+            }
+        
         return {
             "id": str(self.id),
             "username": self.username,
@@ -328,15 +451,64 @@ class User(Document):
             "role": self.role.value,
             # Map favorited_games (uuids) to legacy preferredGames for frontend compatibility
             "preferredGames": self.favorited_games,
+            # New game collection with enhanced metadata - map field names to GraphQL schema
+            "collectedGames": [
+                {
+                    "gameId": entry.game_id,
+                    "dateAdded": entry.date_added.isoformat() if entry.date_added else None,
+                    "personalNotes": entry.personal_notes,
+                    "userPromptName": entry.user_prompt_name,
+                    "isActive": entry.is_active,
+                    "priority": entry.priority
+                }
+                for entry in self.collected_games
+            ] if self.collected_games else [],
             "isVerified": self.email_verified,
             "isActive": self.is_active,
             "createdAt": safe_datetime_iso(self.created_at),
             "lastLogin": safe_datetime_iso(self.last_login),
             "linkedGames": self.linked_games,
-            # Keep some snake_case for internal use
-            "profile": self.profile.dict() if self.profile else {},
-            "gaming_profile": self.gaming_profile.dict() if self.gaming_profile else {},
-            "preferences": self.preferences.dict() if self.preferences else {}
+            # GraphQL-formatted nested objects with camelCase
+            "profile": profile_data,
+            "gamingProfile": gaming_profile_data,
+            # Legacy snake_case for backward compatibility
+            "gamingProfiles": self.gaming_profiles if hasattr(self, 'gaming_profiles') else {},
+            "preferences": self.preferences.dict() if self.preferences else {},
+            # Settings with camelCase for GraphQL
+            "settings": {
+                "security": {
+                    "twoFactorEnabled": self.settings.security.two_factor_enabled,
+                    "passwordLastChanged": safe_datetime_iso(self.settings.security.password_last_changed),
+                    "loginNotifications": self.settings.security.login_notifications
+                },
+                "notifications": {
+                    "emailNotifications": self.settings.notifications.email_notifications,
+                    "pushNotifications": self.settings.notifications.push_notifications,
+                    "smsNotifications": self.settings.notifications.sms_notifications,
+                    "gameUpdates": self.settings.notifications.game_updates,
+                    "weeklyDigest": self.settings.notifications.weekly_digest,
+                    "marketingEmails": self.settings.notifications.marketing_emails,
+                    "soundEnabled": self.settings.notifications.sound_enabled
+                },
+                "communication": {
+                    "emailAddress": self.settings.communication.email_address or self.email,
+                    "phoneNumber": self.settings.communication.phone_number,
+                    "smsEnabled": self.settings.communication.sms_enabled
+                },
+                "subscription": {
+                    "subscriptionTier": self.settings.subscription.subscription_tier,
+                    "autoRenew": self.settings.subscription.auto_renew,
+                    "billingCycle": self.settings.subscription.billing_cycle
+                },
+                "privacy": {
+                    "profileVisibility": self.settings.privacy.profile_visibility,
+                    "dataSharing": self.settings.privacy.data_sharing,
+                    "analyticsOptOut": self.settings.privacy.analytics_opt_out
+                },
+                "theme": self.settings.theme,
+                "language": self.settings.language,
+                "timezone": self.settings.timezone
+            } if self.settings else {}
         }
 
     class Settings:

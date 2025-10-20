@@ -128,6 +128,7 @@ pip install -r requirements-optional.txt
 
 # Start server
 python start_server.py
+python start_server.py
 ```
 
 ## 🌐 API Endpoints
@@ -240,6 +241,17 @@ docker run -p 4000:8000 --env-file .env srv-api
 
 # Using Docker Compose (recommended)
 docker compose up -d --build
+
+
+# FUll Docker Rebuild
+mkdir -p /srv/api/uploads/avatars
+chmod -R 755 /srv/api/uploads
+docker compose down
+docker compose build --no-cache
+docker compose up -d
+
+
+
 ```
 
 ### Service Management (Production)
